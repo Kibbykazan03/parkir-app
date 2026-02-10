@@ -66,19 +66,26 @@ class ParkingResource extends Resource
                 Tables\Actions\Action::make('keluar')
                     ->label('Keluar')
                     ->color('danger')
+                    ->requiresConfirmation()
                     ->visible(fn($record) => $record->status === 'in')
-                    ->action(function ($record) {
+                    ->action(function (Parking $record) {
 
-                        $durasi = now()->diffInHours($record->time_in);
+                        $timeIn = \Carbon\Carbon::parse($record->time_in);
+                        $timeOut = now();
+
+                        $durasi = $timeIn->diffInHours($timeOut);
+                        $durasi = max(1, $durasi);
+
                         $tarif = $record->vehicle_type === 'motor' ? 2000 : 5000;
 
                         $record->update([
-                            'time_out' => now(),
+                            'time_out' => $timeOut,
                             'price' => $durasi * $tarif,
                             'status' => 'out',
                         ]);
                     }),
-            ]);
+            ])
+        ;
     }
 
     public static function getRelations(): array
